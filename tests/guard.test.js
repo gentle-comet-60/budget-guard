@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert';import {evaluate,hashId} from '../src/guard.js';
+const p={maxPerPurchase:50,dailyLimit:120,blockedCategories:['gambling'],allowedCategories:[],allowRecurring:false};
+test('approves within limits',()=>assert.equal(evaluate(p,{amount:20,category:'books'}).approved,true));
+test('blocks over per-purchase',()=>assert.equal(evaluate(p,{amount:80,category:'books'}).approved,false));
+test('blocks over daily',()=>assert.equal(evaluate(p,{amount:30,category:'books'},100).approved,false));
+test('blocks category',()=>assert.match(evaluate(p,{amount:5,category:'gambling'}).reasons.join(),/blocked/));
+test('blocks recurring',()=>assert.equal(evaluate(p,{amount:5,category:'books',recurring:true}).approved,false));
+test('rejects zero',()=>assert.equal(evaluate(p,{amount:0,category:'books'}).approved,false));
+test('no profile',()=>assert.equal(evaluate(null,{amount:5}).approved,false));
+test('allowlist',()=>assert.equal(evaluate({...p,allowedCategories:['books']},{amount:5,category:'games'}).approved,false));
+test('hash stable, raw id absent',()=>{assert.equal(hashId('did:t3n:abc'),hashId('did:t3n:abc'));assert.ok(!hashId('did:t3n:abc').includes('abc'))});
+test('reasons never echo limits',()=>assert.ok(!JSON.stringify(evaluate(p,{amount:999,category:'books'})).includes('50')));

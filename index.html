@@ -1,0 +1,34 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Budget Guard — sealed spending limits for agents</title>
+<style>body{font-family:system-ui;margin:0;background:#0f1420;color:#eef2f8}main{max-width:760px;margin:auto;padding:40px 20px}
+h1{font-size:42px;margin:0 0 8px}.sub{color:#a9b6cc;font-size:18px}.card{background:#182136;border:1px solid #2a3a5c;border-radius:14px;padding:20px;margin:18px 0}
+label{display:block;margin:12px 0 4px;color:#a9b6cc}input,select{width:100%;padding:11px;border-radius:8px;border:1px solid #2a3a5c;background:#0f1420;color:#fff}
+button{margin-top:16px;background:#ff7a1a;color:#fff;border:0;padding:13px 22px;border-radius:9px;font-size:16px;cursor:pointer}
+#out{font-size:20px;margin-top:14px}.ok{color:#4ade80}.no{color:#f87171}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center}
+.num{font-size:30px;font-weight:700}.lab{color:#a9b6cc;font-size:13px}code{color:#ffb37a}</style></head><body><main>
+<h1>Budget Guard</h1><p class=sub>Your agent asks before it spends. It gets yes or no — never your limits.</p>
+<div class=card><h2>Try a purchase</h2>
+<label>Amount (USD)</label><input id=amt type=number value=24>
+<label>Category</label><select id=cat><option>books</option><option>groceries</option><option>software</option><option>gambling</option></select>
+<label>Already spent today (USD)</label><input id=spent type=number value=40>
+<button onclick=run()>Check against sealed profile</button><div id=out></div>
+<p style=color:#a9b6cc>Demo profile is sealed server-side. Try 24 (approved), 80 (over per-purchase), or gambling (blocked).</p></div>
+<div class=card><h2>Usage</h2><div class=grid>
+<div><div class=num id=s1>–</div><div class=lab>checks</div></div>
+<div><div class=num id=s2>–</div><div class=lab>approved</div></div>
+<div><div class=num id=s3>–</div><div class=lab>blocked</div></div>
+<div><div class=num id=s4>–</div><div class=lab>unique DIDs (hashed)</div></div></div>
+<p style=color:#a9b6cc>Demo clicks are not counted as users. Unique DIDs come only from real check calls and are hashed before storage.</p></div>
+<div class=card><h2>How it works</h2><p>Profile sealed in a Terminal 3 tenant map, readable only by its TEE contract. Agent calls <code>check(amount, category)</code> and receives only the decision and a plain reason. Source, tests and live setup: see the repository.</p></div>
+</main><script>
+const demo={maxPerPurchase:50,dailyLimit:120,blockedCategories:['gambling'],allowedCategories:[],allowRecurring:false};
+function ev(req,spent){const r=[];if(req.amount>demo.maxPerPurchase)r.push('over per-purchase limit');
+if(spent+req.amount>demo.dailyLimit)r.push('over daily limit');
+if(demo.blockedCategories.includes(req.category))r.push('category blocked');return r}
+async function run(){const req={amount:+amt.value,category:cat.value};let r;
+try{const x=await fetch('/api/check',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...req,spentToday:+spent.value})});r=await x.json()}
+catch(e){const reasons=ev(req,+spent.value);r={approved:!reasons.length,reasons,mode:'static demo'}}
+out.className=r.approved?'ok':'no';out.textContent=(r.approved?'✓ Approved':'✕ Blocked')+(r.reasons.length?' — '+r.reasons.join(', '):'')+'  ('+r.mode+')';stats()}
+async function stats(){try{const s=await(await fetch('/api/stats')).json();s1.textContent=s.checks;s2.textContent=s.approved;s3.textContent=s.blocked;s4.textContent=s.uniqueUsers}catch(e){}}
+stats();
+</script></body></html>
