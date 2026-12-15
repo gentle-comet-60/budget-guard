@@ -17,13 +17,22 @@ and answers only the decision.
 ## Run it
 
 ```bash
-npm test          # 10 tests
+npm test          # 25 tests
 npm start         # http://localhost:8787
 ```
 
 Open the page, try a purchase, and watch it approve or block. The dashboard
 shows total checks, approvals, blocks and unique hashed DIDs. Demo clicks are
 counted separately and never as users.
+
+The 25 tests cover the limit boundaries (exactly at a limit approves,
+one cent past it blocks), malformed input failing closed (missing
+request, non-numeric or non-finite amounts, a profile whose limits are
+missing or malformed, invalid spent-today), every applicable reason
+accumulating without echoing the sealed limits, blocklist versus
+allowlist interaction, recurring policy, hashed-ID format, the local
+mirror adapter, and the server end to end (`/api/check` decisions and
+`/api/stats` counting hashed DIDs only, never the raw identifier).
 
 ## How it works
 
