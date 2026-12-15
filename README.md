@@ -17,7 +17,7 @@ and answers only the decision.
 ## Run it
 
 ```bash
-npm test          # 25 tests
+npm test          # 100 tests
 npm start         # http://localhost:8787
 ```
 
@@ -25,14 +25,23 @@ Open the page, try a purchase, and watch it approve or block. The dashboard
 shows total checks, approvals, blocks and unique hashed DIDs. Demo clicks are
 counted separately and never as users.
 
-The 25 tests cover the limit boundaries (exactly at a limit approves,
+The 100 tests cover the limit boundaries (exactly at a limit approves,
 one cent past it blocks), malformed input failing closed (missing
 request, non-numeric or non-finite amounts, a profile whose limits are
 missing or malformed, invalid spent-today), every applicable reason
 accumulating without echoing the sealed limits, blocklist versus
 allowlist interaction, recurring policy, hashed-ID format, the local
 mirror adapter, and the server end to end (`/api/check` decisions and
-`/api/stats` counting hashed DIDs only, never the raw identifier).
+`/api/stats` counting hashed DIDs only, never the raw identifier). A parametrized
+case table (`tests/guard.cases.test.js`, 75 tests) sweeps amounts
+across the per-purchase cap and spent-today across the daily cap,
+runs the category and recurring matrices (including case-sensitive
+blocklist matching and truthy recurring values), fails closed on
+ten malformed profiles, eight malformed amounts and five malformed
+spent-today values, pins exact reason lists in rule order, checks
+`hashId` against known vectors, verifies four distinctive sealed
+limit pairs never appear in a decision, and passes each rule through
+the local-mirror adapter.
 
 ## How it works
 
